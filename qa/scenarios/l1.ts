@@ -1,6 +1,6 @@
 import type { Scenario } from '../lib/kit';
 import { APP, json, post } from '../lib/kit';
-import { roster } from './helpers';
+import { roster, sendChat } from './helpers';
 
 export const scenarios: Scenario[] = [
   {
@@ -68,6 +68,29 @@ export const scenarios: Scenario[] = [
       t.check('the join page itself says the incident is over', preview.body?.status === 'ended' || preview.status >= 400, 'ended / error', JSON.stringify(preview.body));
       await ravi.page.goto(`${APP}/i/${id}?t=${t.incident!.joinToken}`);
       t.check('no join form is offered for an ended incident', (await ravi.page.getByTestId('join-name').count()) === 0 || (await ravi.page.getByTestId('join-submit').isDisabled()));
+    },
+  },
+  {
+    id: 'l1-ended-state-visible', title: 'On a phone, "ended" is unmistakable even after an urgent order was shown', level: 'L1', category: 'usability', reqs: ['FR-1.5', 'NFR-8.2'],
+    async run(t) {
+      const asha = await t.actor('Asha', 'desktop', [18.5613, 73.6944]);
+      const ravi = await t.actor('Ravi', 'phone', [18.562, 73.695]);
+      await t.startIncident(asha, 'Ended on phone'); await t.join(ravi);
+      await t.eventually(async () => (await roster(asha.page)).length === 2);
+      await sendChat(asha, 'ALL CREWS PULL BACK', { urgent: true });
+      await t.eventually(async () => (await ravi.page.getByTestId('urgent-banner').count()) > 0, 8000);
+      await asha.page.getByTestId('end-incident').click(); await asha.page.getByTestId('end-confirm').click();
+      await t.eventually(async () => (await ravi.page.getByTestId('room-status').getAttribute('data-status')) === 'ended', 8000);
+      await ravi.page.waitForTimeout(800);
+      // What the person actually sees: is the "Ended" marker on screen and not covered by something else?
+      const seen = await ravi.page.getByTestId('room-status').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inView: r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0, uncovered: !!top && (top === el || el.contains(top)) };
+      });
+      t.check('the "Ended" marker is on screen', seen.inView, 'in the viewport', JSON.stringify(seen));
+      t.check('nothing (such as an old urgent order) covers it', seen.uncovered, 'uncovered', JSON.stringify(seen));
+      t.eq('an old urgent order is no longer shown once the incident is over', await ravi.page.getByTestId('urgent-banner').count(), 0);
     },
   },
   {

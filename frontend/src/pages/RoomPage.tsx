@@ -15,6 +15,7 @@ import { MarkTools } from '../components/incident/MarkTools';
 import { UrgentBanner } from '../components/incident/UrgentBanner';
 import { useMyLocation } from '../incident/myLocation';
 import { bug } from '../incident/flags';
+import { DroneLinkChip } from '../components/incident/DroneLinkChip';
 import { TESTIDS } from '../testids';
 
 const IncidentMap = lazy(() => import('../components/incident/IncidentMap').then((m) => ({ default: m.IncidentMap })));
@@ -132,6 +133,7 @@ export function RoomPage() {
           <span className={`pill pill-${ended ? 'ended' : 'active'}`} data-testid={TESTIDS.roomStatus} data-status={incident?.status ?? 'unknown'}>
             {incident ? (ended ? 'Ended' : 'Active') : '…'}
           </span>
+          {!ended && <DroneLinkChip viewerConnected={link === 'connected'} />}
           <span className="timer" data-testid={TESTIDS.roomTimer} data-ms={Math.max(0, Math.round(elapsed))}>
             {incident ? formatElapsed(elapsed) : '--:--'}
           </span>

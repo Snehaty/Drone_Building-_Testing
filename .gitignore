@@ -9,3 +9,4 @@ backend/data/
 qa/reports/
 .claude/settings.local.json
 qa/node_modules
+qa/explore-out/

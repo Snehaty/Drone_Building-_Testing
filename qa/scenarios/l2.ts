@@ -1,7 +1,7 @@
 import type { Scenario } from '../lib/kit';
 import { faults, inject, sim, sleep } from '../lib/kit';
 import { expectedFreshness, metres } from '../lib/oracle';
-import { droneCard, mapDrones } from './helpers';
+import { droneCard, mapDrones, tab } from './helpers';
 
 const num = (v: string | undefined) => (v === undefined ? NaN : Number(v));
 
@@ -78,6 +78,24 @@ export const scenarios: Scenario[] = [
       }, 8000);
       t.check('the new attribute appears in the drone panel', !!shown, 'a radiation_level row', 'missing');
       t.check('its values are shown (microsieverts)', !!shown && Object.keys(shown.fields).some((k) => k.includes('microsieverts')), 'microsieverts field', JSON.stringify(shown?.fields));
+    },
+  },
+  {
+    id: 'l2-drone-loss-visible', title: 'Losing the drone feed is visible whichever tab you are on', level: 'L2', category: 'usability', reqs: ['FR-3.4', 'NFR-8.1', 'FR-2.3'],
+    async run(t) {
+      await flyDrone('drone-1');
+      const asha = await t.actor('Asha', 'desktop', [18.5613, 73.6944]);
+      await t.startIncident(asha, 'Drone loss visible');
+      await t.eventually(async () => (await droneCard(asha.page)).rows.battery, 15000);
+      await tab(asha, 'chat'); // the person is reading messages, not looking at the drone panel
+      await asha.page.waitForTimeout(2500);
+      t.eq('while the drones are healthy there is no warning', await asha.page.getByTestId('drone-link-warning').count(), 0);
+      await faults.set('sim-offline', { seconds: 40 });
+      const seen = await t.eventually(async () => (await asha.page.getByTestId('drone-link-warning').count()) > 0, 20000);
+      t.check('a warning appears even though the Drones tab is not open', !!seen, 'a visible drone-data warning', 'none');
+      t.check('and it does not call the data live', !seen || (await asha.page.getByTestId('drone-link-warning').getAttribute('data-state')) !== 'live');
+      await faults.clear(); await sim.start();
+      t.check('the warning goes away when the feed returns', !!(await t.eventually(async () => (await asha.page.getByTestId('drone-link-warning').count()) === 0, 25000)));
     },
   },
   {
