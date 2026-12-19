@@ -5,11 +5,12 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch, T, type Scenario, type Finding } from './lib/kit';
-import { faults, sim, json } from './lib/oracle';
+import { API, faults, sim, json } from './lib/oracle';
 import { renderHtml } from './lib/report';
 import { scenarios as l1 } from './scenarios/l1';
 import { scenarios as l2 } from './scenarios/l2';
 import { scenarios as l3 } from './scenarios/l3';
+import { scenarios as video } from './scenarios/video';
 
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const only = arg('only')?.split(',');
@@ -19,21 +20,28 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outDir = arg('out') ?? `reports/${stamp}`;
 mkdirSync(outDir, { recursive: true });
 
-const all: Scenario[] = [...l1, ...l2, ...l3].filter((s) => (!only || only.includes(s.id)) && (!levels || levels.includes(s.level)));
+const all: Scenario[] = [...l1, ...l2, ...video, ...l3].filter((s) => (!only || only.includes(s.id)) && (!levels || levels.includes(s.level)));
 
 export interface Result { id: string; title: string; level: string; category: string; reqs: string[]; status: 'pass' | 'fail' | 'flaky' | 'skipped' | 'error'; attempts: number; ms: number; findings: Finding[]; note?: string }
 
 const ping = await json('/control/bugs').catch(() => null);
 if (!ping || ping.status !== 200) { console.error('The product is not reachable. Start it with `npm run dev` in the repo root.'); process.exit(2); }
 
+// Environment check: a tester must not blame the product for a broken test world.
+const world = await sim.state().catch(() => null);
+const have = Object.keys(world?.drones ?? {}).sort().join(',');
+if (have !== 'drone-1,drone-2,drone-3,drone-4') {
+  console.error(`The simulator world is not intact (drones: ${have || 'none'}). Restart \`npm run dev\` and run again.`);
+  process.exit(2);
+}
 const browser = await launch();
 const results: Result[] = [];
 for (const sc of all) {
   const t0 = Date.now();
   let findings: Finding[] = [], attempts = 0, status: Result['status'] = 'pass', note: string | undefined;
   if (sc.needs === 'video') {
-    const v = await json('/control/video').catch(() => null);
-    if (!v || v.status !== 200) { results.push({ ...meta(sc), status: 'skipped', attempts: 0, ms: 0, findings: [], note: 'video server not running' }); console.log(`SKIP  ${sc.id}`); continue; }
+    const v = await fetch(API.replace(/\/api$/, '') + '/api/health').then((r) => r.json()).catch(() => null);
+    if (v?.video !== 'up') { results.push({ ...meta(sc), status: 'skipped', attempts: 0, ms: 0, findings: [], note: 'video server not running' }); console.log(`SKIP  ${sc.id}`); continue; }
   }
   const failedAttempts: Finding[][] = [];
   for (let a = 1; a <= retries + 1; a++) {

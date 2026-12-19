@@ -1,6 +1,6 @@
 # Bug matrix (final)
 
-Blind runs: the tester was never told which bug was on. The healthy build was run first and reported healthy (16/16 scenarios, no false alarms). 22 of 22 injected bugs caught.
+Blind runs: the tester was never told which bug was on. The healthy build was run first and reported healthy (16/16 scenarios, no false alarms). 22 of 22 original injected bugs caught; the video bug added afterwards is caught too (23 of 23). Final healthy run: 19/19 scenarios.
 
 | Injected bug (what a user would notice) | Level | Caught by |
 |---|---|---|
@@ -12,6 +12,7 @@ Blind runs: the tester was never told which bug was on. The healthy build was ru
 | phone-overflow: header spills sideways, tiny buttons on a phone | L1 | l1-phone-layout |
 | drone-swap: drone-2's battery shown on drone-1 | L2 | l2-drone-truth |
 | position-freeze: drone stops moving on the map | L2 | l2-drone-truth, l2-position-moves |
+| video-live-when-frozen: a frozen video stream is still labelled Live | L2 | l2-video-frozen |
 | known-fields-only: unfamiliar telemetry fields hidden | L2 | l2-unknown-field |
 | lenient-freshness: 6 s old data still labelled Live | L2 | l2-freshness |
 | marker-remove-local: removing a mark only removes it for you | L3 | l3-shared-picture |

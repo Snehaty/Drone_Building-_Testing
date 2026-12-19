@@ -2,13 +2,15 @@ import { EXPECTED_INTERVAL_MS, freshnessOf } from '@cockpit/protocol';
 import type { DroneState, Freshness } from '@cockpit/protocol';
 import { useState } from 'react';
 import { incidentClient } from '../../incident/client';
-import { droneFreshness, flatten, useDroneStore } from '../../incident/drones';
+import { droneFreshness, useDroneStore } from '../../incident/drones';
 import { bug } from '../../incident/flags';
 import { useMyLocation } from '../../incident/myLocation';
 import { useNow } from '../../incident/hooks';
 import { useIncidentStore } from '../../incident/store';
 import { TESTIDS } from '../../testids';
+import { DroneVideo } from './DroneVideo';
 import { FreshnessBadge } from './FreshnessBadge';
+import { Fields } from './Fields';
 
 const CORE: { attr: string; title: string }[] = [
   { attr: 'flight_status', title: 'State' },
@@ -17,29 +19,6 @@ const CORE: { attr: string; title: string }[] = [
   { attr: 'video', title: 'Video' },
 ];
 const HIDDEN = new Set(['alerts']);
-
-const num = (n: number, d: number) => (Number.isInteger(n) ? String(n) : n.toFixed(d));
-
-function fmt(key: string, raw: string): string {
-  const n = Number(raw);
-  if (raw === '' || Number.isNaN(n) || /^(true|false)$/.test(raw)) return raw;
-  return /latitude|longitude/.test(key) ? n.toFixed(6) : num(n, 2);
-}
-
-function Fields({ attr, payload }: { attr: string; payload: unknown }) {
-  return (
-    <dl className="fields">
-      {flatten(payload).map((f) => (
-        <div key={f.key} className="field">
-          <dt>{f.key}</dt>
-          <dd data-field={`${attr}.${f.key}`} data-value={f.value}>
-            {fmt(f.key, f.value)}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function AskDroneTeam() {
   const mine = useMyLocation((s) => s.pos);
@@ -146,7 +125,20 @@ export function DronePanel() {
               <FreshnessBadge state={linkFresh.state} ageMs={linkFresh.ageMs} what="telemetry link" />
             </span>
           </div>
-          {CORE.map((c) => row(c.attr, c.title, true))}
+          {CORE.map((c) =>
+            c.attr === 'video' ? (
+              <DroneVideo
+                key={`video-${drone.id}`}
+                droneId={drone.id}
+                droneName={drone.name}
+                payload={drone.attrs.video?.payload}
+                viewerConnected={ctx.viewerConnected}
+                sourceConnected={ctx.sourceConnected}
+              />
+            ) : (
+              row(c.attr, c.title, true)
+            ),
+          )}
           {warnings.length > 0 && (
             <div className="drone-row" data-testid="drone-warnings">
               <div className="drone-row-head"><strong>Warnings</strong></div>

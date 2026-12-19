@@ -310,3 +310,5 @@ button.danger { background: var(--error-container); border-color: var(--error-30
 /* Injected defect: phone-overflow */
 .bug-phone-overflow .room-top { min-width: 760px; }
 .bug-phone-overflow .tabs button, .bug-phone-overflow .room-actions button, .bug-phone-overflow .chip { min-height: 22px; padding: 0 4px; font-size: 10px; }
+
+.drone-video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; display: block; margin: 4px 0; }

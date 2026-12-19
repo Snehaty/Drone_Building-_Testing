@@ -24,6 +24,7 @@ export const BUG_NAMES = [
   'phone-overflow', // UI: on a phone the header overflows sideways and buttons shrink to tiny targets
   'a11y-unlabeled', // UI: chat and coordinate inputs lose their accessible names
   'reconnect-storm', // UI: the client mistakes pre-snapshot events for a gap and reconnects in a loop
+  'video-live-when-frozen', // UI: a frozen video stream is still labelled Live because the connection is up
   'join-button-enabled', // UI: Join button stays enabled while joining and every click is a new request
 ] as const;
 export type BugName = (typeof BUG_NAMES)[number];

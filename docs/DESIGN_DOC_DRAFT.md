@@ -35,13 +35,13 @@ A "Google Meet for emergencies": an incident owner starts an incident, shares a 
 | Level | Scenarios |
 |---|---|
 | L1 | start and join (double tap), end incident honesty, phone layout |
-| L2 | drone data vs simulator (every drone), position over 30 s, unknown telemetry field, freshness under delay/offline/recovery, **video (after Docker)** |
+| L2 | drone data vs simulator (every drone), position over 30 s, unknown telemetry field, freshness under delay/offline/recovery, video plays with advancing frames, a frozen video is never Live and recovers, switching drones switches the picture |
 | L3 | multi-user consistency, chat privacy, network recovery (once, not twice), retry idempotency, sealed record integrity, access control, accessibility, performance/reconnect storm |
 
 ## 5. Bugs I injected and why these
-22 flags across the stack, chosen because each one breaks a "moment that matters" while *looking fine* in a quick demo (e.g. a position that freezes, a mark that is removed only locally, a private message that leaks, a "Live" label on old data, duplicates after retry, a record that silently drops events).
+23 flags across the stack, chosen because each one breaks a "moment that matters" while *looking fine* in a quick demo (e.g. a position that freezes, a mark that is removed only locally, a private message that leaks, a "Live" label on old data, duplicates after retry, a record that silently drops events).
 
-**Result: 22 of 22 caught, healthy build clean (16/16). Full table in `docs/BUG_MATRIX.md`.** The first bench run was rejected because the evidence did not hold up (unrelated checks failing on a healthy build, traced to a real product problem: abandoned incidents recorded drone events forever and slowed the server). After fixing the product and four weak scenarios, I re-ran it.
+**Result: 23 of 23 caught, healthy build clean (19/19). Full table in `docs/BUG_MATRIX.md`.** The first bench run was rejected because the evidence did not hold up (unrelated checks failing on a healthy build, traced to a real product problem: abandoned incidents recorded drone events forever and slowed the server). After fixing the product and four weak scenarios, I re-ran it.
 
 ## 6. How I directed the agents
 - I wrote the requirements checklist first (`docs/REQUIREMENTS_CHECKLIST.md`) so the tester has an oracle that is not the code.
@@ -50,4 +50,4 @@ A "Google Meet for emergencies": an incident owner starts an incident, shares a 
 - When the bench missed a bug (`join-double`), the response is a better test, not a hint to the tester.
 
 ## 7. Honest limits and next steps
-Map label clutter; catch-up payload grows with long incidents; video checks depend on Docker; accessibility is checked by name only (not a full audit); an optional LLM judge for fuzzy usability is designed but not on the critical path.
+Map label clutter; catch-up payload grows with long incidents; video checks need Docker (the runner skips and reports them when it is not running); accessibility is checked by name only (not a full audit); an optional LLM judge for fuzzy usability is designed but not on the critical path.
