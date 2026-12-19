@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+*.log
+.DS_Store
+backend/data/
+
+# QA run output (screenshots, traces, bench runs) is large and regenerable
+qa/reports/
+.claude/settings.local.json
+qa/node_modules

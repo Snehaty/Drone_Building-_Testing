@@ -1,0 +1,7 @@
+const esc = (s: unknown) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+export function renderHtml(summary: any, results: any[]) {
+  const row = (r: any) => `<tr class="${r.status}"><td>${esc(r.status.toUpperCase())}</td><td><b>${esc(r.id)}</b><br>${esc(r.title)}</td><td>${r.level} · ${esc(r.category)}</td><td>${r.reqs.map(esc).join(', ')}</td><td>${r.findings.map((f: any) => `<div>✗ ${esc(f.check)}<br><small>expected ${esc(f.expected)} · got ${esc(f.actual)}</small></div>`).join('')}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td></tr>`;
+  return `<!doctype html><meta charset=utf-8><title>QA report</title><style>body{font:14px system-ui;margin:24px;max-width:1100px}h1{margin:0}table{border-collapse:collapse;width:100%;margin-top:16px}td{border-top:1px solid #ddd;padding:8px;vertical-align:top}tr.pass td:first-child{color:#1a7f37}tr.fail td:first-child,tr.error td:first-child{color:#c62828;font-weight:700}tr.flaky td:first-child{color:#b26a00}tr.skipped td:first-child{color:#777}.v{font-size:20px;font-weight:700;color:${summary.verdict === 'HEALTHY' ? '#1a7f37' : '#c62828'}}</style>
+<h1>Live Incident Response — test report</h1><p class=v>${summary.verdict}</p><p>${summary.passed} passed · ${summary.failed} failed · ${summary.flaky} flaky · ${summary.skipped} skipped · ${esc(summary.at)}</p>
+<table>${results.map(row).join('')}</table><p><small>Evidence for failures (screenshots, traces, step log, server record, repro command) is in the folders next to this file.</small></p>`;
+}
