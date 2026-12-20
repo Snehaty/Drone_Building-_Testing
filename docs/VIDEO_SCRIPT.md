@@ -26,17 +26,18 @@ Docker stack up (`docker compose up -d`), app open at http://localhost:4010 with
 **DO:** Open the folder `qa/reports/demo-…/l3-chat-privacy-try1/` (Finder or editor). Open `Meena.png` (the bystander's screen), then `repro.txt`.
 **SAY:** "Here's the evidence: the bystander's screen showing the private message, the step log, the server record, and a command to reproduce it. The tester found it from the user's side, and the bug switches off again after the run."
 
-**DO (optional, 10 s):** nothing on screen.
-**SAY:** "A frozen video still labelled Live is caught the same way."
+## 3. How I built the product: five slices (1:20 – 1:45)
+**DO:** Open `docs/REQUIREMENTS_CHECKLIST.md` for a second, then go back to the app and click through the room tabs: Drones & people, Mark, Chat, Activity, about 3 seconds each. (History and review is a separate page; just mention it.)
+**SAY:** "I didn't build everything at once. First I wrote a checklist of what correct means from the requirements. Then I built the product in five slices and checked each one in a real browser before the next. One: starting and joining an incident. Two: the live room, one shared picture. Three: the drone panel, with telemetry and video. Four: marks and chat. Five: history and review, with the sealed record. When a slice had gaps, I closed them before moving on."
 
-## 3. Architecture (1:20 – 2:10)
+## 4. Architecture (1:45 – 2:20)
 **DO:** Open `docs/ARCHITECTURE.md`. Scroll slowly to the diagram or the event-log section. Point at "event log" with the cursor.
 **SAY:** "Now how it works. One ordered event log per incident is the source of truth. Every event has a gap-free sequence number, a server time and who did it. Live screens, late joiners, phones that reconnect and the review page all read the same log, so late join, reconnect and replay are one mechanism, not three."
 
 **DO:** Scroll to the part on writes and freshness.
-**SAY:** "Every write carries a client id, so a retry never duplicates. A client outbox keeps unsent messages visible as waiting. There's one freshness rule for everything: Live, Delayed, Stale. Video freshness comes from frames actually arriving. I simplified on purpose: name-only join, a JSON file, one backend, and no bandwidth prioritisation."
+**SAY:** "Every write carries a client id, so a retry never duplicates. There's one freshness rule for everything: Live, Delayed, Stale, and video freshness comes from frames actually arriving. I simplified on purpose: name-only join, a JSON file, one backend."
 
-## 4. Testing system (2:10 – 3:20)
+## 5. Testing system (2:20 – 3:25)
 **DO:** Open the `qa/` folder in the editor. Click `run.ts`, then `bench.ts`, then `lib/oracle.ts`, a few seconds each. Don't read the code.
 **SAY:** "The testing system is blind by construction. `run.ts` is the tester, and it never reads the bug flags. `bench.ts` is the only part that knows which bug is on. It switches one on, runs the tester as a separate process, and records what failed."
 
@@ -46,16 +47,16 @@ Docker stack up (`docker compose up -d`), app open at http://localhost:4010 with
 **DO:** Open the `qa/scenarios/` folder and show the file list.
 **SAY:** "The hard areas get special handling. Multi-user scenarios use up to three browsers: an owner, a 390 pixel phone and a second desktop. Always-on checks catch browser errors, server errors and reconnect storms nobody wrote a test for. I also use the kit's faults: kick the socket, refuse it, freeze the video. There are 33 scenarios across three levels, plus a three-minute soak."
 
-## 5. Agents and skills (3:20 – 4:10)
-**DO:** Open `docs/REQUIREMENTS_CHECKLIST.md` for a few seconds, then the `.claude/skills/` folder and click `qa-explore`.
-**SAY:** "I used Claude Code with Claude Sonnet 5.5, and I kept the decisions myself. Before any code, I wrote a checklist of what correct means from the requirements. Then I built in five slices and checked each one in a real browser before the next."
+## 6. Agents and skills (3:25 – 4:10)
+**DO:** Open the `.claude/skills/` folder and click `qa-explore`.
+**SAY:** "I used Claude Code with Claude Sonnet 5.5, and I kept the decisions myself: what to build, in what order, and what counts as correct."
 
 **DO:** Open `qa-explore/SKILL.md`, then `qa-triage/SKILL.md`.
 **SAY:** "I gave the agent two skills. `qa-explore` walks the key moments and judges the screens. It found two real bugs scripts couldn't judge: a stale urgent banner hid the Ended state on a phone, and a lost drone feed wasn't visible outside one tab. `qa-triage` groups failures by root cause and tells flaky runs from real defects."
 
 **SAY:** "I rejected the agent's work when the evidence didn't hold up. My first benchmark was wrong, because abandoned incidents grew the data file to 110 megabytes and slowed everything. I fixed the product and reran it."
 
-## 6. Bugs and close (4:10 – 4:45)
+## 7. Bugs and close (4:10 – 4:50)
 **DO:** Open `docs/BUG_MATRIX.md`. Scroll slowly down the table.
 **SAY:** "I injected 23 bugs. Each looks fine in a quick demo but hurts a real user: leaks, duplicate joins, lost messages after a reconnect, Live on stale data, a frozen video labelled Live, wrong drone data, a record that drops events. The tester caught all 23, and the healthy build passed 33 of 33, natively and on Docker."
 
