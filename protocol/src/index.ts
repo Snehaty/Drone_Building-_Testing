@@ -234,6 +234,7 @@ export interface GeoPoint {
 export type IncidentEventType =
   | 'incident.started'
   | 'incident.ended'
+  | 'incident.moved'
   | 'participant.joined'
   | 'participant.left'
   | 'participant.connected'

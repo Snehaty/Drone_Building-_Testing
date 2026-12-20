@@ -119,6 +119,23 @@ function drawDraft(viewer: Cesium.Viewer) {
   if (d.kind === 'area' && d.points.length >= 3) e.polygon = new Cesium.PolygonGraphics({ hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(flat)), material: c.withAlpha(0.2), height: 0 });
 }
 
+/** A short line from the drone along its heading, so a crew leader can see which side of the building it is watching. */
+export function upsertView(viewer: Cesium.Viewer, id: string, lon: number, lat: number, yawDeg: number) {
+  const theta = (yawDeg * Math.PI) / 180;
+  const metres = 90;
+  const endLat = lat + (metres * Math.cos(theta)) / 111_320;
+  const endLon = lon + (metres * Math.sin(theta)) / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const e = viewer.entities.getOrCreateEntity(id);
+  e.position = new Cesium.ConstantPositionProperty(Cesium.Cartesian3.fromDegrees(lon, lat, 0));
+  e.polyline = new Cesium.PolylineGraphics({
+    positions: Cesium.Cartesian3.fromDegreesArray([lon, lat, endLon, endLat]),
+    width: 3,
+    material: Cesium.Color.fromCssColorString('#6d8ad3').withAlpha(0.9),
+    clampToGround: true,
+  });
+  Object.assign(e, { shape: 'view', category: 'view' });
+}
+
 export function upsert(viewer: Cesium.Viewer, id: string, lon: number, lat: number, label: string, color: string, state?: string) {
   const e = viewer.entities.getOrCreateEntity(id);
   e.position = new Cesium.ConstantPositionProperty(Cesium.Cartesian3.fromDegrees(lon, lat, 0));
@@ -187,6 +204,13 @@ export function IncidentMap({ myId }: { myId: string }) {
         wanted.add(key);
         const f = droneFreshness(d.attrs.global_position.receivedAt, now, { viewerConnected: link === 'connected', sourceConnected: ds.simConnected });
         upsert(viewer, key, pos.longitude, pos.latitude, ds.selectedId === id ? `▶ ${d.name}` : d.name, f.state === 'live' ? '#6d8ad3' : COLORS[f.state], f.state);
+        // Which way it is looking: a short line from the drone along its heading (only while its attitude is fresh).
+        const yaw = (d.attrs.attitude?.payload as { yaw?: number } | undefined)?.yaw;
+        if (typeof yaw === 'number' && f.state === 'live') {
+          const vkey = `obj:view:${id}`;
+          wanted.add(vkey);
+          upsertView(viewer, vkey, pos.longitude, pos.latitude, yaw);
+        }
       }
       for (const e of [...viewer.entities.values]) if (String(e.id).startsWith('obj:') && !wanted.has(String(e.id))) viewer.entities.remove(e);
       if (!flown) {

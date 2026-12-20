@@ -143,7 +143,11 @@ export const useIncidentStore = create<IncidentState>((set, get) => ({
       lastSeq: e.seq,
       participants: reduceParticipants(participants, e),
       incident:
-        e.type === 'incident.ended' && incident ? { ...incident, status: 'ended', endedAt: e.ts } : incident,
+        e.type === 'incident.ended' && incident
+          ? { ...incident, status: 'ended', endedAt: e.ts }
+          : e.type === 'incident.moved' && incident
+            ? { ...incident, location: { latitude: Number(e.data.latitude), longitude: Number(e.data.longitude) } }
+            : incident,
     });
   },
 

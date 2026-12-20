@@ -315,3 +315,11 @@ button.danger { background: var(--error-container); border-color: var(--error-30
 
 .pill-warn { background: #5c3b00; color: #ffd28a; border: 1px solid #b26a00; }
 .pill-warn.fresh-disconnected { background: #5c1a1a; color: #ffb4b4; border-color: #c62828; }
+
+.banner-alert { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #5c3b00; color: #ffd28a; border-bottom: 1px solid #b26a00; }
+.banner-alert-error, .banner-alert-critical { background: #5c1a1a; color: #ffb4b4; border-bottom-color: #c62828; }
+.banner-alert button { min-height: 32px; }
+.banners { grid-area: ban; display: grid; }
+.banners .banner { grid-area: auto; }
+.banners .invite { grid-area: auto; }
+.req-title { font-size: 12px; margin: 8px 0 4px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }

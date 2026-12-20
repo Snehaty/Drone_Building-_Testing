@@ -26,6 +26,24 @@ const err = (fn: () => unknown) => {
 };
 
 describe('marks', () => {
+  it('the owner can move the incident; everyone sees it and the record keeps where it was', () => {
+    const ev = svc.moveIncident(id, owner, P(3, 4));
+    expect(ev.type).toBe('incident.moved');
+    expect(ev.data).toMatchObject({ latitude: 3, longitude: 4, from: P(1, 2) });
+    expect(svc.snapshot(id, ravi).incident.location).toEqual(P(3, 4));
+  });
+
+  it('nobody but the owner can move the incident, and a bad place is refused', () => {
+    expect(err(() => svc.moveIncident(id, ravi, P(3, 4))).status).toBe(403);
+    expect(err(() => svc.moveIncident(id, owner, { latitude: 200, longitude: 0 })).status).toBe(400);
+    expect(svc.snapshot(id, owner).incident.location).toEqual(P(1, 2));
+  });
+
+  it('an ended incident cannot be moved', () => {
+    svc.end(id, owner);
+    expect(err(() => svc.moveIncident(id, owner, P(3, 4))).status).toBe(409);
+  });
+
   it('point, line and area are stored with their geometry and who made them', () => {
     svc.addMarker(id, ravi, { kind: 'point', category: 'hazard', label: 'Gas cylinder venting', points: [P(1.1, 2.1)] });
     svc.addMarker(id, owner, { kind: 'line', category: 'no-go', label: 'North access road', points: [P(1, 2), P(1.1, 2.2)] });

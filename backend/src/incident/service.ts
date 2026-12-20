@@ -219,6 +219,18 @@ export class IncidentService extends EventEmitter {
     return ev;
   }
 
+  /** The owner moves the incident itself (the fire spreads, the command post relocates). FR-2.4. */
+  moveIncident(id: string, participantId: string, point: unknown, clientMsgId?: string): IncidentEvent {
+    const loc = cleanPoint(point);
+    const rec = this.mustGet(id);
+    const p = this.participant(rec, participantId);
+    if (!p.isOwner) throw new IncidentError(403, 'only the incident owner can move the incident');
+    this.assertWritable(rec);
+    const from = rec.location;
+    rec.location = { ...loc };
+    return this.record(id, 'incident.moved', participantId, { ...loc, from }, { clientMsgId });
+  }
+
   /** A participant reports where they are. Recorded in the log so movement can be reviewed (FR-5.2). */
   setLocation(id: string, participantId: string, point: unknown, clientMsgId?: string): IncidentEvent {
     const loc = cleanPoint(point);

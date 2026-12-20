@@ -19,7 +19,7 @@ for (const bug of [...(process.argv.includes('--no-healthy') ? [] : ['(none)']),
   await post('/control/bugs', { active: bug === '(none)' ? [] : [bug] });
   const dir = `${out}/${bug.replace(/[^\w-]/g, '_')}`;
   console.log(`\n=== ${bug} ===`);
-  spawnSync('npx', ['tsx', 'run.ts', '--out', dir, '--retries', '1'], { stdio: 'inherit' });
+  spawnSync('npx', ['tsx', 'run.ts', '--out', dir, '--retries', '1', '--skip', 'l3-soak'], { stdio: 'inherit' });
   const rep = existsSync(`${dir}/report.json`) ? JSON.parse(readFileSync(`${dir}/report.json`, 'utf8')) : null;
   const failed = (rep?.results ?? []).filter((r: any) => r.status === 'fail' || r.status === 'error');
   runs.push({ bug, verdict: rep?.summary.verdict ?? 'NO REPORT', caught: failed.length > 0, failedScenarios: failed.map((r: any) => r.id), findings: failed.flatMap((r: any) => r.findings.slice(0, 2).map((f: any) => `${f.check}`)).slice(0, 3) });

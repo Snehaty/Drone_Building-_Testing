@@ -11,16 +11,18 @@ import { scenarios as l1 } from './scenarios/l1';
 import { scenarios as l2 } from './scenarios/l2';
 import { scenarios as l3 } from './scenarios/l3';
 import { scenarios as video } from './scenarios/video';
+import { scenarios as coverage } from './scenarios/coverage';
 
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const only = arg('only')?.split(',');
+const skip = arg('skip')?.split(',') ?? [];
 const levels = arg('level')?.split(',');
 const retries = Number(arg('retries') ?? 1);
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outDir = arg('out') ?? `reports/${stamp}`;
 mkdirSync(outDir, { recursive: true });
 
-const all: Scenario[] = [...l1, ...l2, ...video, ...l3].filter((s) => (!only || only.includes(s.id)) && (!levels || levels.includes(s.level)));
+const all: Scenario[] = [...l1, ...l2, ...video, ...l3, ...coverage].filter((s) => (!only || only.includes(s.id)) && !skip.includes(s.id) && (!levels || levels.includes(s.level)));
 
 export interface Result { id: string; title: string; level: string; category: string; reqs: string[]; status: 'pass' | 'fail' | 'flaky' | 'skipped' | 'error'; attempts: number; ms: number; findings: Finding[]; note?: string }
 
@@ -49,7 +51,7 @@ for (const sc of all) {
     await faults.clear().catch(() => {});
     const t = new T(browser, sc, a, outDir);
     let threw: Error | undefined;
-    try { await Promise.race([sc.run(t), new Promise((_, rej) => setTimeout(() => rej(new Error('scenario timed out after 150 s')), 150000))]); }
+    try { await Promise.race([sc.run(t), new Promise((_, rej) => setTimeout(() => rej(new Error(`scenario timed out after ${(sc.timeoutMs ?? 150000) / 1000} s`)), sc.timeoutMs ?? 150000))]); }
     catch (e) { threw = e as Error; t.findings.push({ check: 'the scenario could run to the end', expected: 'completes', actual: threw.message.split('\n')[0] }); }
     const failed = await t.finish(false);
     await faults.clear().catch(() => {});

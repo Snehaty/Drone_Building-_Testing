@@ -12,10 +12,12 @@ import { EventFeed } from '../components/incident/EventFeed';
 import { Roster } from '../components/incident/Roster';
 import { Chat } from '../components/incident/Chat';
 import { MarkTools } from '../components/incident/MarkTools';
+import { MoveIncident } from '../components/incident/MoveIncident';
 import { UrgentBanner } from '../components/incident/UrgentBanner';
 import { useMyLocation } from '../incident/myLocation';
 import { bug } from '../incident/flags';
 import { DroneLinkChip } from '../components/incident/DroneLinkChip';
+import { DroneAlertNotice } from '../components/incident/DroneAlertNotice';
 import { TESTIDS } from '../testids';
 
 const IncidentMap = lazy(() => import('../components/incident/IncidentMap').then((m) => ({ default: m.IncidentMap })));
@@ -167,6 +169,9 @@ export function RoomPage() {
         </div>
       </header>
 
+      <div className="banners">
+      {!ended && <DroneAlertNotice />}
+
       {link !== 'connected' && (
         <div className={`banner banner-${link}`} role="status" data-testid={TESTIDS.linkBanner} data-link={link}>
           {link === 'ended'
@@ -176,15 +181,16 @@ export function RoomPage() {
               : 'Connection lost. What you see may be out of date. Reconnecting…'}
         </div>
       )}
-      {toast && (
-        <div className="toast" role="status" onAnimationEnd={() => setToast('')}>
-          {toast}
-        </div>
-      )}
       {showInvite && invite && (
         <div className="invite">
           Share this private link with anyone who should join:
           <input readOnly aria-label="Invite link" value={invite} data-testid={TESTIDS.inviteLink} onFocus={(e) => e.currentTarget.select()} />
+        </div>
+      )}
+      </div>
+      {toast && (
+        <div className="toast" role="status" onAnimationEnd={() => setToast('')}>
+          {toast}
         </div>
       )}
 
@@ -216,6 +222,7 @@ export function RoomPage() {
           </>
         )}
         {tab === 'mark' && <MarkTools />}
+        {tab === 'mark' && session.isOwner && !ended && <MoveIncident />}
         {tab === 'chat' && <Chat myId={session.participantId} />}
         {tab === 'activity' && <EventFeed />}
       </aside>

@@ -13,6 +13,8 @@ export interface Scenario {
   reqs: string[];
   /** Needs a live video server (Docker). Skipped, and reported as skipped, when it is not there. */
   needs?: 'video';
+  /** Longest this scenario may take (default 150 s). A soak is slow on purpose. */
+  timeoutMs?: number;
   run: (t: T) => Promise<void>;
 }
 

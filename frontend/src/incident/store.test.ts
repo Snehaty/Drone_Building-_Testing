@@ -56,6 +56,15 @@ describe('incident store', () => {
     expect(p.leftAt).not.toBeNull();
   });
 
+  it('moves the incident when the owner moves it', () => {
+    const s = useIncidentStore.getState();
+    s.applySnapshot(snap([], 0));
+    const before = useIncidentStore.getState().incident!.location;
+    s.applyEvent({ ...ev(1, 'incident.moved', 'a'), data: { latitude: 5, longitude: 6 } });
+    expect(useIncidentStore.getState().incident?.location).toEqual({ latitude: 5, longitude: 6 });
+    expect(before).not.toEqual({ latitude: 5, longitude: 6 });
+  });
+
   it('marks the incident ended from the event', () => {
     const s = useIncidentStore.getState();
     s.applySnapshot(snap([], 0));

@@ -33,6 +33,21 @@ function AskDroneTeam() {
     setText('');
   };
   return (
+    <>
+    {/* Requests are shown outside the collapsed form: the pilot must see them arrive without opening anything. */}
+      {reqs.length > 0 && (
+        <>
+        <h3 className="req-title">Requests to the drone team</h3>
+        <ul className="warnings" data-testid="req-list">
+          {reqs.map((r) => (
+            <li key={r.seq} data-testid="req-item" data-kind={String(r.data.kind)}>
+              <time>{new Date(r.ts).toLocaleTimeString([], { hour12: false })}</time> {r.actorName}: {String(r.data.text)}
+              {r.data.point ? ` @ ${(r.data.point as { latitude: number }).latitude.toFixed(5)}, ${(r.data.point as { longitude: number }).longitude.toFixed(5)}` : ''}
+            </li>
+          ))}
+        </ul>
+        </>
+      )}
     <details className="ask" data-testid="ask-drone">
       <summary>Ask the drone team</summary>
       <div className="seg" role="group" aria-label="Request type">
@@ -42,17 +57,8 @@ function AskDroneTeam() {
       <input data-testid="req-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'look' ? 'Check behind building C' : 'Keep watching our crew'} aria-label="Request" />
       <label className="share-toggle"><input type="checkbox" checked={here} onChange={(e) => setHere(e.target.checked)} /> Use my location as the place{!mine ? ' (not available)' : ''}</label>
       <button type="button" className="primary" data-testid="req-send" disabled={!text.trim()} onClick={send}>Send to drone team</button>
-      {reqs.length > 0 && (
-        <ul className="warnings" data-testid="req-list">
-          {reqs.map((r) => (
-            <li key={r.seq} data-testid="req-item" data-kind={String(r.data.kind)}>
-              <time>{new Date(r.ts).toLocaleTimeString([], { hour12: false })}</time> {r.actorName}: {String(r.data.text)}
-              {r.data.point ? ` @ ${(r.data.point as { latitude: number }).latitude.toFixed(5)}, ${(r.data.point as { longitude: number }).longitude.toFixed(5)}` : ''}
-            </li>
-          ))}
-        </ul>
-      )}
     </details>
+    </>
   );
 }
 

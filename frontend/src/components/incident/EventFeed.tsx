@@ -7,6 +7,8 @@ export function describeEvent(e: IncidentEvent): string {
   switch (e.type) {
     case 'incident.started':
       return `Incident started: ${String(e.data.name ?? '')}`;
+    case 'incident.moved':
+      return `${who} moved the incident to ${Number(e.data.latitude).toFixed(5)}, ${Number(e.data.longitude).toFixed(5)}`;
     case 'incident.ended':
       return `${who} ended the incident`;
     case 'participant.joined':

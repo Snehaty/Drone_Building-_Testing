@@ -69,6 +69,9 @@ export function attachIncidentSocket(io: Server, svc: IncidentService, relay: Dr
           case 'marker.remove':
             reply({ ok: true, event: svc.removeMarker(incidentId, participantId, cmd.data?.markerId, cmd.clientMsgId) });
             break;
+          case 'incident.move':
+            reply({ ok: true, event: svc.moveIncident(incidentId, participantId, cmd.data, cmd.clientMsgId) });
+            break;
           case 'chat':
             reply({ ok: true, event: svc.chat(incidentId, participantId, cmd.data ?? {}, cmd.clientMsgId) });
             break;

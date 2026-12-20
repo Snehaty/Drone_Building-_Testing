@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Live Incident Response and its blind tester: design document</title>
+<style>
+@page { size: A4; margin: 13mm 15mm; }
+body { font: 10.5pt/1.38 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #111; margin: 0; }
+h1 { font-size: 16pt; margin: 0 0 1mm; }
+h2 { font-size: 11.4pt; margin: 4mm 0 1mm; border-bottom: 0.4pt solid #999; padding-bottom: 0.3mm; }
+p { margin: 0.8mm 0; } ul { margin: 0.6mm 0 0.6mm 4mm; padding: 0; } li { margin: 0.3mm 0; }
+.sub { color: #555; margin-bottom: 1.5mm; }
+table { border-collapse: collapse; width: 100%; margin: 1mm 0; font-size: 9.2pt; }
+td, th { border: 0.4pt solid #aaa; padding: 0.7mm 1.4mm; vertical-align: top; text-align: left; } th { background: #eee; }
+code { font: 9pt Menlo, monospace; }
+</style></head><body>
+<h1>Live Incident Response and its blind tester</h1>
+<div class="sub">FlytBase agentic development and testing assignment. Design document. Repo: github.com/Snehaty/Drone_Building-_Testing</div>
+
+<h2>1. How I structured the build and directed the agents</h2>
+<p>I used one coding agent (Claude Code, Claude Sonnet 5.5) and kept the decisions myself. <b>Oracle first:</b> before any code, I turned the requirements into a checklist of what "correct" means (<code>docs/REQUIREMENTS_CHECKLIST.md</code>), so the tester would never be checking the product against itself. <b>Five product slices,</b> each verified in a real browser before the next: incidents and join, the live room, the drone panel, marks and chat, history and review. When a slice was incomplete I had the gaps closed before moving on. <b>Then the tester,</b> then bugs, then a bench to measure the tester. I judged the agent's work by evidence, and rejected it three times: a first bench matrix whose catches did not hold up on a healthy build, a "healthy" run with five failures (four were my tests' fault, one a real accessibility gap), and a video check that passed while the picture was frozen.</p>
+
+<h2>2. Product architecture and simplifications</h2>
+<ul>
+<li><b>One ordered event log per incident is the source of truth</b> (gap-free <code>seq</code>, server time, actor). Live screens, late joiners, reconnecting phones and the review page all read it, so late join, resume-after-drop and replay are one mechanism, not three.</li>
+<li><b>Snapshot, then live.</b> A client applies an event only if its <code>seq</code> is newer; a gap triggers a rate-limited resync. Every write carries a <code>clientMsgId</code> (server dedupes), and a client outbox keeps unsent items visible as "waiting".</li>
+<li><b>Access:</b> a separate socket namespace, 192-bit join and review tokens, private messages only to recipients, owner-only review link. On end, the record is sealed (SHA-256 of all events, verified in the browser).</li>
+<li><b>One freshness rule</b> for every live source: Live &lt; 3× its interval, Delayed &lt; 10×, then Stale; Disconnected and Unavailable are separate. Video freshness comes from frames actually arriving, not from the connection. Telemetry is schema-free, so unknown fields still render.</li>
+<li><b>Simplifications (on purpose):</b> name-only identity, JSON-file storage, one backend process, the kit's simulator and video. Not built: bandwidth prioritisation under low networks (§8.3) and a drone-view direction cone. <b>[UPDATE after step 3: incident location move, heading, low-battery notice]</b></li>
+</ul>
+
+<h2>3. Testing system: architecture and how it decides what is correct</h2>
+<p><b>Blind by construction.</b> <code>run.ts</code> opens the running product in real browsers like a user and never reads bug flags. A separate <code>bench.ts</code> is the only part that knows which bug is on: it switches one on, runs the tester as another process, and records what failed. With nothing on, the tester must report healthy (it does: <b>[UPDATE] 21 of 21</b> scenarios).</p>
+<p><b>The oracle is independent of the code under test.</b> Drone truth comes from the simulator's control API; incident truth from the server's record (owner review link); the freshness table is retyped from the requirements, not imported; and the map is checked against a read-back list of what it actually drew. Three browsers act at once (desktop owner, 390px phone, second desktop) with mocked locations, and a scenario passes only if all three agree.</p>
+<p><b>Always-on checks</b> run inside every scenario: uncaught browser errors, server 5xx, and a websocket-count detector that catches reconnect storms nobody wrote a test for. <b>Environment faults</b> from the kit (socket kick/refuse/delay, simulator offline, video freeze) are scenarios too. <b>Judgement by meaning:</b> an exploration pass (<code>qa/explore.ts</code> plus the <code>qa-explore</code> skill) walks the six "moments that matter" and the agent reads each screen; it found two real defects scripted checks could not judge (a stale urgent order hiding the "Ended" marker on a phone; a dead drone feed invisible outside one tab). Both were fixed and locked in with scenarios verified to fail on the old behaviour. The <code>qa-triage</code> skill groups failures by root cause and refuses to report flaky runs as defects.</p>
+
+<h2>4. Levels and categories covered</h2>
+<table><tr><th>Level</th><th>Scenarios <b>[UPDATE count]</b></th></tr>
+<tr><td>L1</td><td>start/join with double-tap, end honesty and dead invite link, phone layout and tap size, "ended" visible on a phone</td></tr>
+<tr><td>L2</td><td>panel and map vs simulator for every drone, position over 30 s, unknown field, freshness under delay/offline/recovery, drone-loss warning, video plays with advancing frames, frozen video never Live and recovers, switching drones switches the picture, idempotent join</td></tr>
+<tr><td>L3</td><td>3-user consistency, chat privacy, recovery exactly-once, retry idempotency, sealed ordered attributed record, access control, accessibility, performance/storm, <b>[UPDATE: late join, leave, silent participant, soak]</b></td></tr></table>
+
+<h2>5. The bugs I injected, and why these</h2>
+<p><b>23 switchable bugs</b> (<code>docs/BUG_MATRIX.md</code>), each one a way a real user is hurt while a quick demo still looks fine: private message leaks to a bystander; mark removed only for me; message lost or doubled after a reconnect; double-tap Join adds a person twice; "Live" on 6-second-old data; frozen video labelled Live; one drone's battery shown on another; a position that freezes; unfamiliar telemetry hidden; record that drops disconnects, is out of order or is readable by outsiders; ended incident still writable; phone layout overflow; unlabeled inputs; slow fan-out; reconnect storm. They span all three levels. <b>Result: [UPDATE after final bench] 23 of 23 caught, healthy build clean.</b> Bugs the bench first missed taught me more than the ones it caught: <code>join-double</code> (the client guards double clicks, so only an API-level test reaches the server), <code>drone-swap</code> (two drones had equal battery so a swap was invisible), <code>record-drops-events</code> (nobody had disconnected), <code>reconnect-storm</code> (the bug had no trigger). Each fix was a better test, never a hint to the tester.</p>
+
+<h2>6. Keeping cost and flakiness down</h2>
+<ul>
+<li><b>Deterministic first:</b> pass or fail never needs a model call; a model reads only evidence from failures and the exploration screens. Agent time goes to judgement, not to re-checking facts.</li>
+<li><b>Flakiness:</b> polling with timeouts instead of sleeps, a fresh incident per scenario, one retry (fail-then-pass is reported <i>flaky</i>, not as a defect), a world check that refuses to run if the simulator is broken, and time limits so a wedged browser cannot hang a run. Evidence (screenshots, Playwright trace, step log, server record, repro command) is kept only for failures.</li>
+<li><b>The tester found a product problem I had not planned for:</b> abandoned incidents kept recording drone events and grew the data file to 110 MB, slowing everything and causing false alarms. I rejected that bench run, fixed the product (record only watched incidents), and re-ran.</li>
+</ul>
+
+<h2>7. Tools and models</h2>
+<p>Claude Code with Claude Sonnet 5.5 (build, tests, exploration judgement); Playwright (Chromium, multi-context), socket.io-client, Vitest, TypeScript, React, Cesium, the kit's simulator and MediaMTX video (OrbStack/Docker). No other models.</p>
+
+<h2>8. With two more weeks</h2>
+<ul>
+<li>A model-judged layer that checks screens against a short written intent per moment (not selectors), run only when scripted checks pass but a diff touches UI, with cost per run reported.</li>
+<li>Mutation-style bug generation to measure tester strength beyond hand-picked bugs; per-change test selection so only affected scenarios run.</li>
+<li>Real-network realism (throttled mobile profiles, long soaks) and bandwidth prioritisation; hundreds of participants; a proper store and real authentication.</li>
+</ul>
+</body></html>
