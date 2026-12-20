@@ -27,3 +27,6 @@ npx tsx demo.ts chat-leak         # the video demo: turns a bug on, runs the tes
 - `scenarios/`: `l1.ts`, `l2.ts`, `video.ts`, `l3.ts`, `coverage.ts`. Each scenario names the requirement ids it checks.
 - `explore.ts`: exploration harness; the `qa-explore` skill (`.claude/skills/`) is the agent that judges the screens by meaning. `qa-triage` groups failures by root cause.
 - `smoke-*.ts`: early ad-hoc checks that set bug flags themselves; they are not part of the blind suite.
+
+## Running against the Docker stack
+`docker compose up --build -d` (or `docker compose watch`), then point the tester at the cockpit on 4010: `QA_APP=http://localhost:4010 npx tsx run.ts`. Checked: a 10-scenario panel passes on a healthy Docker build, and with `chat-leak` switched on the tester reports the defect. The API stays on port 4000 in both modes.
