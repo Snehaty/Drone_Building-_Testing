@@ -2,7 +2,7 @@
 
 Written as talking points, not lines to read. Say it in your own words; the assignment wants your voice and your understanding. Timings add up to 5:00. Record the screen with your face or voice over it.
 
-**Before recording:** `npm run dev`, Docker running, bugs off (`{"active":[]}`), two bugs chosen for the demo (suggest `chat-leak` and `reconnect-storm`, or `slow-fanout`; pick ones the bench caught cleanly). Have the report HTML and one evidence folder ready to open.
+**Before recording:** `npm run dev`, Docker running, bugs off (`{"active":[]}`), two bugs chosen for the demo (suggest `chat-leak` and `video-live-when-frozen`; both caught cleanly by one or two scenarios). Have the report HTML and one evidence folder ready to open.
 
 | Time | Show | Say (key points) |
 |---|---|---|
@@ -14,7 +14,10 @@ Written as talking points, not lines to read. Say it in your own words; the assi
 | 3:50–4:30 | Terminal: `.claude/skills/`, the agent workflow | How I directed agents: wrote the requirements checklist first, built in slices verified in a browser, skills `qa-triage` and `qa-explore` for grouping failures and exploratory judgement. One time the agent was wrong and I corrected it (use the 4 test mistakes vs 1 real defect on the first healthy run). |
 | 4:30–5:00 | Design doc / next steps | Flakiness: polling not sleeps, one retry, flaky is not a defect. Cost: deterministic checks first. Honest limits and what I'd do next (video checks, deeper accessibility, LLM judge for fuzzy usability). |
 
-## Demo run order (about 60 s on screen, speed up waiting)
+## Easiest demo: one command
+`cd qa && npx tsx demo.ts chat-leak` turns the bug on, runs a 7-scenario quick panel, opens the report and clears the bug. Then `npx tsx demo.ts` with no bug shows the healthy run all green. Final numbers to quote: 33 scenarios, healthy 33/33, 23 of 23 bugs caught.
+
+## Demo run order, manual alternative (about 60 s on screen, speed up waiting)
 1. `curl -XPOST localhost:4000/api/control/bugs ... '{"active":["<bug>"]}'` (off camera, or say "someone else turns on a bug").
 2. `cd qa && npx tsx run.ts --only <scenario>` .
 3. Open `reports/<run>/report.html`, then `<scenario>-try1/` evidence.

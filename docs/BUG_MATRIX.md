@@ -1,6 +1,6 @@
 # Bug matrix (final)
 
-Blind runs: the tester was never told which bug was on. The healthy build was run first and reported healthy (16/16 scenarios, no false alarms). 22 of 22 original injected bugs caught; the video bug added afterwards is caught too (23 of 23). Final healthy run: 19/19 scenarios.
+Blind runs: the tester was never told which bug was on. The healthy build was run first and reported healthy (no false alarms). **All 23 injected bugs caught (23 of 23).** Final healthy run: 33/33 scenarios (the 3-minute soak runs on the healthy build only). The last 15 bugs were run against the final build in one bench (15 of 15); the other 8 (join-double, end-noop, stale-join-token, event-order, wrong-actor, no-backlog, drone-swap, position-freeze) in an earlier run on the same scenarios.
 
 | Injected bug (what a user would notice) | Level | Caught by |
 |---|---|---|

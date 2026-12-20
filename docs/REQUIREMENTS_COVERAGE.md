@@ -50,8 +50,10 @@ Key: **Built** = in the product. **Tested** = a scripted scenario in `qa/scenari
 | 6.7 people coming and going; shift change | join/end scripted; leave **not scripted**; handover = a new person joins late and reads the backlog (no owner transfer) |
 | 6.8 looking back | record, seal, timeline, who-knew, replay built; record scripted, **who-knew and replay not scripted** |
 
+## Update (final): gaps closed
+Everything marked "not scripted" above now has a scenario: late join, leave, silent participant, line and area edit, photo, group and quick messages, ask-the-drone-team, drone warnings, who-knew and replay, incident move, drone heading, and a 3-minute soak (33 scenarios, all pass on the healthy build). Built since the audit: moving the incident location (FR-2.4), the drone's viewing direction on the map, and a header notice for drone warnings on every tab.
+
 ## Summary
-- **Built and tested:** the core of every section (22 of 23 injected bugs also span these).
-- **Built but not scripted (cheap to add):** late join, leave, participant movement and silence, line / area edit, photo, group chat, quick messages, ask-the-drone, drone warnings, who-knew, replay, tablet width.
-- **Not built:** moving the incident location (FR-2.4), the drone's viewing direction on the map (6.1), a proactive low-battery notice (6.6), bandwidth prioritisation (8.3).
-- Section 7.6 "going further" is partly covered: Situation card for newcomers, urgent banner, who-knew review, replay, seal.
+- **Built and tested:** every section of the requirements; all 23 injected bugs caught.
+- **Still not built:** bandwidth prioritisation under low networks (8.3).
+- **Known limits:** map label clutter, Situation card below the fold on phones, invite page does not say who invited, replay map uses the final incident location, tablet width not tested.
